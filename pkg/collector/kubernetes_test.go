@@ -281,6 +281,65 @@ func TestKubernetesCollector_HPA(t *testing.T) {
 	}
 }
 
+func TestKubernetesCollector_PodConditions(t *testing.T) {
+	now := time.Now()
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "pending-pod",
+			Namespace: "default",
+		},
+		Status: corev1.PodStatus{
+			Phase: corev1.PodPending,
+			Conditions: []corev1.PodCondition{
+				{
+					Type:               corev1.PodScheduled,
+					Status:             corev1.ConditionFalse,
+					Reason:             "Unschedulable",
+					Message:            "0/3 nodes are available: insufficient cpu",
+					LastTransitionTime: metav1.NewTime(now.Add(-2 * time.Minute)),
+				},
+				{
+					Type:               corev1.PodInitialized,
+					Status:             corev1.ConditionFalse,
+					LastTransitionTime: metav1.NewTime(now.Add(-2 * time.Minute)),
+				},
+			},
+		},
+	}
+
+	clientset := fake.NewSimpleClientset(pod)
+	c := NewKubernetesCollector(clientset)
+
+	target := evidence.Target{Kind: "pod", Name: "pending-pod", Namespace: "default"}
+	window := evidence.TimeWindow{Start: now.Add(-15 * time.Minute), End: now}
+
+	signals, err := c.Collect(context.Background(), target, window)
+	if err != nil {
+		t.Fatalf("Collect() error: %v", err)
+	}
+
+	var conditionCount int
+	var scheduledFound bool
+	for _, s := range signals {
+		if s.Name == "pod_condition" {
+			conditionCount++
+			if s.Labels["condition"] == "PodScheduled" && s.Labels["status"] == "False" {
+				scheduledFound = true
+				if s.Labels["reason"] != "Unschedulable" {
+					t.Errorf("expected reason Unschedulable, got %q", s.Labels["reason"])
+				}
+			}
+		}
+	}
+
+	if conditionCount != 2 {
+		t.Errorf("expected 2 pod_condition signals; got %d", conditionCount)
+	}
+	if !scheduledFound {
+		t.Error("expected PodScheduled=False condition signal")
+	}
+}
+
 func TestKubernetesCollector_InterfaceSatisfaction(t *testing.T) {
 	var _ Collector = (*KubernetesCollector)(nil)
 }

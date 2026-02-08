@@ -49,6 +49,9 @@ func InitViper(configFile string) error {
 	viper.SetDefault("thresholds.hpa-scaling-delay", DefaultHPAScalingDelay.String())
 	viper.SetDefault("thresholds.node-cpu-utilization", DefaultNodeCPUUtilization)
 	viper.SetDefault("thresholds.cold-start-threshold", DefaultColdStartThreshold.String())
+	viper.SetDefault("thresholds.crash-loop-restart-threshold", DefaultCrashLoopRestartThreshold)
+	viper.SetDefault("thresholds.scheduling-pending-threshold", DefaultSchedulingPendingThreshold.String())
+	viper.SetDefault("thresholds.health-check-event-threshold", DefaultHealthCheckEventThreshold)
 
 	// Env var bindings — explicit env var names because Viper doesn't
 	// automatically convert hyphens to underscores for the prefix+key combo
@@ -136,6 +139,17 @@ func ConfigFromViper() *Config {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.ColdStartThreshold = d
 		}
+	}
+	if v := viper.GetInt("thresholds.crash-loop-restart-threshold"); v > 0 {
+		cfg.CrashLoopRestartThreshold = v
+	}
+	if v := viper.GetString("thresholds.scheduling-pending-threshold"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			cfg.SchedulingPendingThreshold = d
+		}
+	}
+	if v := viper.GetInt("thresholds.health-check-event-threshold"); v > 0 {
+		cfg.HealthCheckEventThreshold = v
 	}
 
 	return cfg

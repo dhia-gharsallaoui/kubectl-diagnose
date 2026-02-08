@@ -10,4 +10,9 @@ const (
 	DefaultNodeCPUUtilization = 0.90
 	DefaultColdStartThreshold = 60 * time.Second
 	DefaultCauseSymptomMaxGap = 2 * time.Minute
+
+	// Pod failure hypothesis defaults
+	DefaultCrashLoopRestartThreshold  = 5
+	DefaultSchedulingPendingThreshold = 30 * time.Second
+	DefaultHealthCheckEventThreshold  = 3
 )

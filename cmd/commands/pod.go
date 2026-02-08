@@ -206,5 +206,10 @@ func buildDefaultRegistry(cfg *config.Config) *hypothesis.Registry {
 	registry.Register(hypothesis.NewHPAScaling(cfg.HPAScalingDelay))
 	registry.Register(hypothesis.NewNodeContention(cfg.NodeCPUUtilization))
 	registry.Register(hypothesis.NewColdStart(cfg.ColdStartThreshold))
+	registry.Register(hypothesis.NewCrashLoop(cfg.CrashLoopRestartThreshold))
+	registry.Register(hypothesis.NewImagePullFailure())
+	registry.Register(hypothesis.NewConfigError())
+	registry.Register(hypothesis.NewSchedulingFailure(cfg.SchedulingPendingThreshold))
+	registry.Register(hypothesis.NewHealthCheckFailure(cfg.HealthCheckEventThreshold))
 	return registry
 }

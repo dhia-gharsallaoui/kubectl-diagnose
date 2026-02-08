@@ -65,6 +65,9 @@ thresholds:
   hpa-scaling-delay: 10m
   node-cpu-utilization: 0.95
   cold-start-threshold: 120s
+  crash-loop-restart-threshold: 10
+  scheduling-pending-threshold: 60s
+  health-check-event-threshold: 5
 `), 0o644)
 	if err != nil {
 		t.Fatal(err)
@@ -120,6 +123,15 @@ thresholds:
 	}
 	if cfg.ColdStartThreshold != 120*time.Second {
 		t.Errorf("ColdStartThreshold = %v, want %v", cfg.ColdStartThreshold, 120*time.Second)
+	}
+	if cfg.CrashLoopRestartThreshold != 10 {
+		t.Errorf("CrashLoopRestartThreshold = %v, want 10", cfg.CrashLoopRestartThreshold)
+	}
+	if cfg.SchedulingPendingThreshold != 60*time.Second {
+		t.Errorf("SchedulingPendingThreshold = %v, want %v", cfg.SchedulingPendingThreshold, 60*time.Second)
+	}
+	if cfg.HealthCheckEventThreshold != 5 {
+		t.Errorf("HealthCheckEventThreshold = %v, want 5", cfg.HealthCheckEventThreshold)
 	}
 }
 

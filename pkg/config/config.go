@@ -29,6 +29,11 @@ type Config struct {
 	NodeCPUUtilization float64
 	ColdStartThreshold time.Duration
 	CauseSymptomMaxGap time.Duration
+
+	// Pod failure thresholds
+	CrashLoopRestartThreshold  int
+	SchedulingPendingThreshold time.Duration
+	HealthCheckEventThreshold  int
 }
 
 // DefaultConfig returns config with all default values.
@@ -42,7 +47,10 @@ func DefaultConfig() *Config {
 		MemoryUsageRatio:   DefaultMemoryUsageRatio,
 		HPAScalingDelay:    DefaultHPAScalingDelay,
 		NodeCPUUtilization: DefaultNodeCPUUtilization,
-		ColdStartThreshold: DefaultColdStartThreshold,
-		CauseSymptomMaxGap: DefaultCauseSymptomMaxGap,
+		ColdStartThreshold:         DefaultColdStartThreshold,
+		CauseSymptomMaxGap:         DefaultCauseSymptomMaxGap,
+		CrashLoopRestartThreshold:  DefaultCrashLoopRestartThreshold,
+		SchedulingPendingThreshold: DefaultSchedulingPendingThreshold,
+		HealthCheckEventThreshold:  DefaultHealthCheckEventThreshold,
 	}
 }

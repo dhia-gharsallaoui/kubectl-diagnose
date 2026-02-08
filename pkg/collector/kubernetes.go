@@ -126,7 +126,29 @@ func (c *KubernetesCollector) collectPodStatus(ctx context.Context, target evide
 		})
 	}
 
+	// Pod conditions
+	signals = append(signals, collectPodConditions(pod)...)
+
 	return signals, nil
+}
+
+func collectPodConditions(pod *corev1.Pod) []evidence.Signal {
+	var signals []evidence.Signal
+	for _, cond := range pod.Status.Conditions {
+		signals = append(signals, evidence.Signal{
+			Name:   "pod_condition",
+			Type:   evidence.SignalTypeStatus,
+			Source: "kubernetes",
+			Labels: map[string]string{
+				"condition": string(cond.Type),
+				"status":    string(cond.Status),
+				"reason":    cond.Reason,
+				"message":   cond.Message,
+			},
+			Timestamp: cond.LastTransitionTime.Time,
+		})
+	}
+	return signals
 }
 
 func (c *KubernetesCollector) collectEvents(ctx context.Context, target evidence.Target, window evidence.TimeWindow) ([]evidence.Signal, error) {
