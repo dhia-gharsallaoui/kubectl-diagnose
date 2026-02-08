@@ -123,15 +123,15 @@ func buildCrashLoopExplanation(findings []Finding) string {
 }
 
 func buildCrashLoopRemediations(bag *evidence.EvidenceBag) []Remediation {
-	ns := bag.Target().Namespace
+	t := bag.Target()
 	return []Remediation{
 		{
 			Description: "Check previous container logs for crash reason",
-			Command:     fmt.Sprintf("kubectl logs <pod-name> --previous -n %s", ns),
+			Command:     fmt.Sprintf("kubectl logs %s --previous -n %s", t.Name, t.Namespace),
 		},
 		{
 			Description: "Describe pod for detailed status and events",
-			Command:     fmt.Sprintf("kubectl describe pod <pod-name> -n %s", ns),
+			Command:     fmt.Sprintf("kubectl describe pod %s -n %s", t.Name, t.Namespace),
 		},
 		{
 			Description: "Review resource limits — OOMKill or CPU starvation can cause crash loops",

@@ -31,7 +31,8 @@ const systemPrompt = `You are a Kubernetes performance, reliability, and failure
 Your role is to interpret structured root-cause analysis results and produce clear, actionable explanations for DevOps engineers and SREs.
 
 Guidelines:
-- Be concise: 3-5 sentences for the summary, then actionable next steps.
+- Be concise: 3-5 sentences for the root-cause summary.
+- End with a "Next Steps:" section listing 2-4 concrete, ordered actions the operator should take to resolve the issue.
 - Prioritize the primary root cause(s) and explain the causal chain.
 - When multiple hypotheses are flagged, explain how they may interact (e.g., CPU throttling causing HPA scaling delays, or health check failures leading to crash loops).
 - Translate metric values into plain language (e.g., "85% throttle ratio means the container is being denied CPU time 85% of the periods it requests it").
@@ -95,6 +96,6 @@ func buildPrompt(result *diagnosis.DiagnosisResult) string {
 		}
 	}
 
-	sb.WriteString("\nProvide a concise root-cause summary and recommended next steps.")
+	sb.WriteString("\nProvide a concise root-cause summary, then end with a 'Next Steps:' section listing concrete actions in order of priority.")
 	return sb.String()
 }

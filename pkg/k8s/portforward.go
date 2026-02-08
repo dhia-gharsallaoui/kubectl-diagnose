@@ -86,32 +86,35 @@ func IsInCluster() bool {
 	return err == nil
 }
 
-// findPodForService looks up the Endpoints for a service and returns the
+// findPodForService looks up EndpointSlices for a service and returns the
 // name of the first ready pod.
 func findPodForService(ctx context.Context, clientset kubernetes.Interface, svcRef *ServiceRef) (string, error) {
-	endpoints, err := clientset.CoreV1().Endpoints(svcRef.Namespace).Get(ctx, svcRef.Name, metav1.GetOptions{})
+	slices, err := clientset.DiscoveryV1().EndpointSlices(svcRef.Namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: fmt.Sprintf("kubernetes.io/service-name=%s", svcRef.Name),
+	})
 	if err != nil {
-		return "", fmt.Errorf("getting endpoints for %s/%s: %w", svcRef.Namespace, svcRef.Name, err)
+		return "", fmt.Errorf("listing endpoint slices for %s/%s: %w", svcRef.Namespace, svcRef.Name, err)
 	}
 
-	for _, subset := range endpoints.Subsets {
-		for _, addr := range subset.Addresses {
-			if addr.TargetRef != nil && addr.TargetRef.Kind == "Pod" {
-				return addr.TargetRef.Name, nil
+	// First pass: find a ready pod
+	for _, slice := range slices.Items {
+		for _, ep := range slice.Endpoints {
+			if ep.Conditions.Ready != nil && *ep.Conditions.Ready && ep.TargetRef != nil && ep.TargetRef.Kind == "Pod" {
+				return ep.TargetRef.Name, nil
 			}
 		}
 	}
 
-	// Fallback: check NotReadyAddresses (pod might be starting up)
-	for _, subset := range endpoints.Subsets {
-		for _, addr := range subset.NotReadyAddresses {
-			if addr.TargetRef != nil && addr.TargetRef.Kind == "Pod" {
-				return addr.TargetRef.Name, nil
+	// Fallback: any pod (may be starting up)
+	for _, slice := range slices.Items {
+		for _, ep := range slice.Endpoints {
+			if ep.TargetRef != nil && ep.TargetRef.Kind == "Pod" {
+				return ep.TargetRef.Name, nil
 			}
 		}
 	}
 
-	return "", fmt.Errorf("no pods found in endpoints for service %s/%s", svcRef.Namespace, svcRef.Name)
+	return "", fmt.Errorf("no pods found in endpoint slices for service %s/%s", svcRef.Namespace, svcRef.Name)
 }
 
 // SetupPortForward establishes a port-forward tunnel to a pod backing the given service.

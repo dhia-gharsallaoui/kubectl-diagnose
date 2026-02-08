@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	discoveryv1 "k8s.io/api/discovery/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/utils/ptr"
 )
 
 func TestParseServiceURL(t *testing.T) {
@@ -105,21 +107,21 @@ func TestFindPodForService(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("finds ready pod", func(t *testing.T) {
-		clientset := fake.NewSimpleClientset(&corev1.Endpoints{
+		clientset := fake.NewSimpleClientset(&discoveryv1.EndpointSlice{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      "my-service",
+				Name:      "my-service-abc",
 				Namespace: "default",
+				Labels:    map[string]string{"kubernetes.io/service-name": "my-service"},
 			},
-			Subsets: []corev1.EndpointSubset{
+			Endpoints: []discoveryv1.Endpoint{
 				{
-					Addresses: []corev1.EndpointAddress{
-						{
-							IP: "10.0.0.1",
-							TargetRef: &corev1.ObjectReference{
-								Kind: "Pod",
-								Name: "my-pod-abc",
-							},
-						},
+					Addresses: []string{"10.0.0.1"},
+					Conditions: discoveryv1.EndpointConditions{
+						Ready: ptr.To(true),
+					},
+					TargetRef: &corev1.ObjectReference{
+						Kind: "Pod",
+						Name: "my-pod-abc",
 					},
 				},
 			},
@@ -136,21 +138,21 @@ func TestFindPodForService(t *testing.T) {
 	})
 
 	t.Run("falls back to not-ready pod", func(t *testing.T) {
-		clientset := fake.NewSimpleClientset(&corev1.Endpoints{
+		clientset := fake.NewSimpleClientset(&discoveryv1.EndpointSlice{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      "my-service",
+				Name:      "my-service-def",
 				Namespace: "default",
+				Labels:    map[string]string{"kubernetes.io/service-name": "my-service"},
 			},
-			Subsets: []corev1.EndpointSubset{
+			Endpoints: []discoveryv1.Endpoint{
 				{
-					NotReadyAddresses: []corev1.EndpointAddress{
-						{
-							IP: "10.0.0.2",
-							TargetRef: &corev1.ObjectReference{
-								Kind: "Pod",
-								Name: "my-pod-starting",
-							},
-						},
+					Addresses: []string{"10.0.0.2"},
+					Conditions: discoveryv1.EndpointConditions{
+						Ready: ptr.To(false),
+					},
+					TargetRef: &corev1.ObjectReference{
+						Kind: "Pod",
+						Name: "my-pod-starting",
 					},
 				},
 			},
@@ -167,12 +169,13 @@ func TestFindPodForService(t *testing.T) {
 	})
 
 	t.Run("no pods error", func(t *testing.T) {
-		clientset := fake.NewSimpleClientset(&corev1.Endpoints{
+		clientset := fake.NewSimpleClientset(&discoveryv1.EndpointSlice{
 			ObjectMeta: metav1.ObjectMeta{
-				Name:      "my-service",
+				Name:      "my-service-ghi",
 				Namespace: "default",
+				Labels:    map[string]string{"kubernetes.io/service-name": "my-service"},
 			},
-			Subsets: []corev1.EndpointSubset{},
+			Endpoints: []discoveryv1.Endpoint{},
 		})
 
 		svcRef := &ServiceRef{Name: "my-service", Namespace: "default", Port: 80}
@@ -182,7 +185,7 @@ func TestFindPodForService(t *testing.T) {
 		}
 	})
 
-	t.Run("service not found error", func(t *testing.T) {
+	t.Run("no endpoint slices error", func(t *testing.T) {
 		clientset := fake.NewSimpleClientset()
 
 		svcRef := &ServiceRef{Name: "nonexistent", Namespace: "default", Port: 80}

@@ -133,7 +133,7 @@ func buildSchedulingRemediations(bag *evidence.EvidenceBag) []Remediation {
 		},
 		{
 			Description: "Review node affinity rules and taints/tolerations",
-			Command:     fmt.Sprintf("kubectl get pod <pod-name> -n %s -o jsonpath='{.spec.affinity}'", bag.Target().Namespace),
+			Command:     fmt.Sprintf("kubectl get pod %s -n %s -o jsonpath='{.spec.affinity}'", bag.Target().Name, bag.Target().Namespace),
 		},
 		{
 			Description: "Check resource quotas in the namespace",

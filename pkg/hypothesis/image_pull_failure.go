@@ -98,19 +98,19 @@ func buildImagePullExplanation(findings []Finding) string {
 }
 
 func buildImagePullRemediations(bag *evidence.EvidenceBag) []Remediation {
-	ns := bag.Target().Namespace
+	t := bag.Target()
 	return []Remediation{
 		{
 			Description: "Verify the image name and tag are correct",
-			Command:     fmt.Sprintf("kubectl get pod <pod-name> -n %s -o jsonpath='{.spec.containers[*].image}'", ns),
+			Command:     fmt.Sprintf("kubectl get pod %s -n %s -o jsonpath='{.spec.containers[*].image}'", t.Name, t.Namespace),
 		},
 		{
 			Description: "Check registry access and credentials",
-			Command:     fmt.Sprintf("kubectl get secrets -n %s --field-selector type=kubernetes.io/dockerconfigjson", ns),
+			Command:     fmt.Sprintf("kubectl get secrets -n %s --field-selector type=kubernetes.io/dockerconfigjson", t.Namespace),
 		},
 		{
 			Description: "Verify imagePullSecrets are configured on the pod or service account",
-			Command:     fmt.Sprintf("kubectl get pod <pod-name> -n %s -o jsonpath='{.spec.imagePullSecrets}'", ns),
+			Command:     fmt.Sprintf("kubectl get pod %s -n %s -o jsonpath='{.spec.imagePullSecrets}'", t.Name, t.Namespace),
 		},
 	}
 }

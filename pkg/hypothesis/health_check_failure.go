@@ -123,11 +123,11 @@ func buildHealthCheckExplanation(findings []Finding) string {
 }
 
 func buildHealthCheckRemediations(bag *evidence.EvidenceBag) []Remediation {
-	ns := bag.Target().Namespace
+	t := bag.Target()
 	return []Remediation{
 		{
 			Description: "Review probe configuration (timeouts, intervals, thresholds)",
-			Command:     fmt.Sprintf("kubectl get pod <pod-name> -n %s -o jsonpath='{.spec.containers[*].livenessProbe}'", ns),
+			Command:     fmt.Sprintf("kubectl get pod %s -n %s -o jsonpath='{.spec.containers[*].livenessProbe}'", t.Name, t.Namespace),
 		},
 		{
 			Description: "Increase initialDelaySeconds if the application takes time to start",
@@ -137,7 +137,7 @@ func buildHealthCheckRemediations(bag *evidence.EvidenceBag) []Remediation {
 		},
 		{
 			Description: "Check application logs for errors during health checks",
-			Command:     fmt.Sprintf("kubectl logs <pod-name> -n %s", ns),
+			Command:     fmt.Sprintf("kubectl logs %s -n %s", t.Name, t.Namespace),
 		},
 	}
 }

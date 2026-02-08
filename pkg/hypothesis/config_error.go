@@ -109,19 +109,19 @@ func buildConfigErrorExplanation(findings []Finding) string {
 }
 
 func buildConfigErrorRemediations(bag *evidence.EvidenceBag) []Remediation {
-	ns := bag.Target().Namespace
+	t := bag.Target()
 	return []Remediation{
 		{
 			Description: "Describe pod for detailed error messages",
-			Command:     fmt.Sprintf("kubectl describe pod <pod-name> -n %s", ns),
+			Command:     fmt.Sprintf("kubectl describe pod %s -n %s", t.Name, t.Namespace),
 		},
 		{
 			Description: "Verify referenced ConfigMaps exist",
-			Command:     fmt.Sprintf("kubectl get configmaps -n %s", ns),
+			Command:     fmt.Sprintf("kubectl get configmaps -n %s", t.Namespace),
 		},
 		{
 			Description: "Verify referenced Secrets exist",
-			Command:     fmt.Sprintf("kubectl get secrets -n %s", ns),
+			Command:     fmt.Sprintf("kubectl get secrets -n %s", t.Namespace),
 		},
 		{
 			Description: "Check volume mounts and projected volumes for typos or missing resources",

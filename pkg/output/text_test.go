@@ -83,14 +83,14 @@ func TestTextFormatter_Format(t *testing.T) {
 		"Diagnosis Report",
 		"pod/web-abc",
 		"production",
-		"15 collected",
+		"15 collected in",
 		"PRIMARY CAUSES",
 		"cpu-throttling",
 		"85%",
 		"CONTRIBUTING FACTORS",
 		"memory-pressure",
-		"UNLIKELY",
-		"cold-start",
+		"ALSO EVALUATED",
+		"cold-start (10%)",
 		"Increase CPU limits",
 	}
 	for _, s := range checks {

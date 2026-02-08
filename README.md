@@ -13,7 +13,7 @@ kubectl diagnose pod my-pod -n default
    └──────────┬──────────┘
               │
    ┌──────────▼──────────┐
-   │ Evaluate Hypotheses  │  5 built-in root-cause hypotheses
+   │ Evaluate Hypotheses  │  10 built-in root-cause hypotheses
    └──────────┬──────────┘
               │
    ┌──────────▼──────────┐
@@ -184,31 +184,41 @@ kubectl diagnose pod my-pod --explain --llm-provider openai
 ## Example Output
 
 ```
+$ kubectl diagnose pod app-crash-pod -n diagnose-test --explain
+
 === Diagnosis Report ===
-Target:     pod/web-abc (namespace: production)
-Window:     14:30:00 to 14:45:00 (15m0s)
-Signals:    23 collected
-Duration:   1.2s
+Target:     pod/app-crash-pod (namespace: diagnose-test)
+Window:     12:50:32 to 13:20:32 (30m0s)
+Signals:    28 collected in 830ms
 
 PRIMARY CAUSES:
-  [1] cpu-throttling (score: 85%, confidence: high)
-      CPU throttle ratio: 85%.
-        [CRITICAL] CPU throttle ratio is 85.0% (threshold: 70%)
-        [warning] CPU usage is 3.6x the request (0.900 vs 0.250 cores)
+  [1] crash-loop (score: 95%, confidence: high)
+        [CRITICAL] Container "app" is in CrashLoopBackOff
+        [warning] Container "app" has restarted 9 times (threshold: 5)
+        [info] BackOff event: Back-off restarting failed container app in pod app-crash-pod_diagnose-test(...)
       Remediations:
-        -> Increase CPU limits to reduce throttling
-           $ kubectl set resources deployment/<name> -n production --limits=cpu=<value>
-        -> Consider increasing CPU request from 0.250 to 0.375 cores
+        -> Check previous container logs for crash reason
+           $ kubectl logs app-crash-pod --previous -n diagnose-test
+        -> Describe pod for detailed status and events
+           $ kubectl describe pod app-crash-pod -n diagnose-test
+        -> Review resource limits — OOMKill or CPU starvation can cause crash loops
 
-CONTRIBUTING FACTORS:
-  [2] memory-pressure (score: 45%, confidence: medium)
-      Memory at 78% of limit.
+ALSO EVALUATED: cold-start (25%), health-check-failure (20%), 7 others (0%)
 
-UNLIKELY:
-  [3] hpa-scaling (score: 10%)
-  [4] node-contention (score: 5%)
-  [5] cold-start (score: 0%)
 ---
+
+=== AI Explanation ===
+The pod "app-crash-pod" is in a CrashLoopBackOff state because the application is failing
+to start. The logs show two critical issues: the application cannot load the TLS certificate
+(/etc/tls/server.crt is missing) and the required environment variable API_SECRET_KEY is not
+set. These errors cause the application to exit with code 1, leading to repeated restarts.
+
+Next Steps:
+1. Ensure the TLS certificate /etc/tls/server.crt exists in the container, either by
+   mounting a Secret or volume.
+2. Set the API_SECRET_KEY environment variable in the pod spec. Consider using a Kubernetes
+   Secret to manage this sensitive value.
+3. Redeploy the pod with the corrected configuration.
 ```
 
 ## Development

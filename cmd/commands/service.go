@@ -46,17 +46,19 @@ func runServiceDiagnosis(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("connecting to cluster: %w", err)
 	}
 
-	// Resolve service endpoints to pods
-	endpoints, err := k8sClient.Clientset.CoreV1().Endpoints(cfg.Namespace).Get(ctx, serviceName, metav1.GetOptions{})
+	// Resolve service endpoints to pods via EndpointSlice
+	slices, err := k8sClient.Clientset.DiscoveryV1().EndpointSlices(cfg.Namespace).List(ctx, metav1.ListOptions{
+		LabelSelector: fmt.Sprintf("kubernetes.io/service-name=%s", serviceName),
+	})
 	if err != nil {
-		return fmt.Errorf("getting endpoints for service %s: %w", serviceName, err)
+		return fmt.Errorf("listing endpoint slices for service %s: %w", serviceName, err)
 	}
 
 	var podNames []string
-	for _, subset := range endpoints.Subsets {
-		for _, addr := range subset.Addresses {
-			if addr.TargetRef != nil && addr.TargetRef.Kind == "Pod" {
-				podNames = append(podNames, addr.TargetRef.Name)
+	for _, slice := range slices.Items {
+		for _, ep := range slice.Endpoints {
+			if ep.TargetRef != nil && ep.TargetRef.Kind == "Pod" {
+				podNames = append(podNames, ep.TargetRef.Name)
 			}
 		}
 	}

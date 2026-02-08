@@ -34,8 +34,7 @@ func (f *TextFormatter) Format(w io.Writer, result *diagnosis.DiagnosisResult) e
 		result.Window.Start.Format("15:04:05"),
 		result.Window.End.Format("15:04:05"),
 		result.Window.Duration().String())
-	fmt.Fprintf(w, "Signals:    %d collected\n", result.SignalCount)
-	fmt.Fprintf(w, "Duration:   %s\n\n", result.Duration.Round(1e6))
+	fmt.Fprintf(w, "Signals:    %d collected in %s\n\n", result.SignalCount, result.Duration.Round(1e6))
 
 	if len(result.CollectorErrors) > 0 {
 		yellow.Fprintf(w, "Warnings:\n")
@@ -70,7 +69,7 @@ func (f *TextFormatter) Format(w io.Writer, result *diagnosis.DiagnosisResult) e
 		fmt.Fprintln(w)
 	}
 
-	// Unlikely
+	// Also evaluated (collapsed unlikely)
 	var unlikely []scoring.ScoredHypothesis
 	for _, h := range result.Hypotheses {
 		if h.Classification == scoring.ClassificationUnlikely {
@@ -78,9 +77,28 @@ func (f *TextFormatter) Format(w io.Writer, result *diagnosis.DiagnosisResult) e
 		}
 	}
 	if len(unlikely) > 0 {
-		dim.Fprintf(w, "UNLIKELY:\n")
+		var nonZero []string
+		var zeroCount int
 		for _, h := range unlikely {
-			dim.Fprintf(w, "  [%d] %s (score: %.0f%%)\n", h.Rank, h.HypothesisID, h.Score*100)
+			if h.Score > 0 {
+				nonZero = append(nonZero, fmt.Sprintf("%s (%.0f%%)", h.HypothesisID, h.Score*100))
+			} else {
+				zeroCount++
+			}
+		}
+		var parts []string
+		parts = append(parts, nonZero...)
+		if zeroCount > 0 {
+			if zeroCount == 1 {
+				parts = append(parts, "1 other (0%)")
+			} else {
+				parts = append(parts, fmt.Sprintf("%d others (0%%)", zeroCount))
+			}
+		}
+		if len(parts) > 0 {
+			dim.Fprintf(w, "ALSO EVALUATED: %s\n", strings.Join(parts, ", "))
+		} else {
+			dim.Fprintf(w, "ALSO EVALUATED: %d hypotheses scored 0%%\n", len(unlikely))
 		}
 		fmt.Fprintln(w)
 	}
@@ -92,10 +110,6 @@ func (f *TextFormatter) Format(w io.Writer, result *diagnosis.DiagnosisResult) e
 func formatHypothesis(w io.Writer, h scoring.ScoredHypothesis, titleColor, warnColor, infoColor, dimColor *color.Color) {
 	titleColor.Fprintf(w, "  [%d] %s", h.Rank, h.HypothesisID)
 	fmt.Fprintf(w, " (score: %.0f%%, confidence: %s)\n", h.Score*100, h.Confidence)
-
-	if h.Explanation != "" {
-		fmt.Fprintf(w, "      %s\n", h.Explanation)
-	}
 
 	if len(h.Findings) > 0 {
 		for _, f := range h.Findings {
@@ -109,11 +123,7 @@ func formatHypothesis(w io.Writer, h scoring.ScoredHypothesis, titleColor, warnC
 			default:
 				infoColor.Fprintf(w, "      %s[%s] ", marker, f.Severity)
 			}
-			fmt.Fprintf(w, "%s", f.Description)
-			if f.Value != "" {
-				dimColor.Fprintf(w, " (%s)", f.Value)
-			}
-			fmt.Fprintln(w)
+			fmt.Fprintf(w, "%s\n", f.Description)
 		}
 	}
 
