@@ -15,8 +15,8 @@ func TestConfigError_HighDetection(t *testing.T) {
 			Name: "container_status", Type: evidence.SignalTypeStatus,
 			Labels: map[string]string{
 				"container": "app", "state": "waiting",
-				"reason":  "CreateContainerConfigError",
-				"message": "configmap \"app-config\" not found",
+				"reason":   "CreateContainerConfigError",
+				"message":  "configmap \"app-config\" not found",
 				"restarts": "0", "ready": "false",
 			},
 		},
@@ -50,8 +50,8 @@ func TestConfigError_FailedMount(t *testing.T) {
 			Name: "container_status", Type: evidence.SignalTypeStatus,
 			Labels: map[string]string{
 				"container": "app", "state": "waiting",
-				"reason":  "CreateContainerConfigError",
-				"message": "secret \"db-creds\" not found",
+				"reason":   "CreateContainerConfigError",
+				"message":  "secret \"db-creds\" not found",
 				"restarts": "0", "ready": "false",
 			},
 		},
@@ -120,8 +120,8 @@ func TestConfigError_Remediations(t *testing.T) {
 			Name: "container_status", Type: evidence.SignalTypeStatus,
 			Labels: map[string]string{
 				"container": "app", "state": "waiting",
-				"reason":  "CreateContainerConfigError",
-				"message": "secret not found",
+				"reason":   "CreateContainerConfigError",
+				"message":  "secret not found",
 				"restarts": "0", "ready": "false",
 			},
 		},

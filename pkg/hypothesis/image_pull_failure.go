@@ -30,10 +30,10 @@ func (h *ImagePullFailure) RequiredSignals() []SignalRequirement {
 }
 
 var imagePullReasons = map[string]bool{
-	"ImagePullBackOff":   true,
-	"ErrImagePull":       true,
-	"ErrImageNeverPull":  true,
-	"InvalidImageName":   true,
+	"ImagePullBackOff":  true,
+	"ErrImagePull":      true,
+	"ErrImageNeverPull": true,
+	"InvalidImageName":  true,
 }
 
 func (h *ImagePullFailure) Evaluate(ctx context.Context, bag *evidence.EvidenceBag) (*EvaluationResult, error) {

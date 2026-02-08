@@ -39,14 +39,14 @@ type Config struct {
 // DefaultConfig returns config with all default values.
 func DefaultConfig() *Config {
 	return &Config{
-		Namespace:          "default",
-		OutputFormat:       "text",
-		TimeWindow:         DefaultTimeWindow,
-		LLMProvider:        "anthropic",
-		CPUThrottleRatio:   DefaultCPUThrottleRatio,
-		MemoryUsageRatio:   DefaultMemoryUsageRatio,
-		HPAScalingDelay:    DefaultHPAScalingDelay,
-		NodeCPUUtilization: DefaultNodeCPUUtilization,
+		Namespace:                  "default",
+		OutputFormat:               "text",
+		TimeWindow:                 DefaultTimeWindow,
+		LLMProvider:                "anthropic",
+		CPUThrottleRatio:           DefaultCPUThrottleRatio,
+		MemoryUsageRatio:           DefaultMemoryUsageRatio,
+		HPAScalingDelay:            DefaultHPAScalingDelay,
+		NodeCPUUtilization:         DefaultNodeCPUUtilization,
 		ColdStartThreshold:         DefaultColdStartThreshold,
 		CauseSymptomMaxGap:         DefaultCauseSymptomMaxGap,
 		CrashLoopRestartThreshold:  DefaultCrashLoopRestartThreshold,

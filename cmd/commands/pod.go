@@ -1,13 +1,18 @@
 package commands
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 
 	promapi "github.com/prometheus/client_golang/api"
 	promv1 "github.com/prometheus/client_golang/api/prometheus/v1"
@@ -101,6 +106,19 @@ func runPodDiagnosis(cmd *cobra.Command, args []string) error {
 	result, err := engine.Diagnose(ctx, req)
 	if err != nil {
 		return fmt.Errorf("diagnosis failed: %w", err)
+	}
+
+	// Fetch crash logs if a crash-loop or health-check-failure hypothesis is primary/contributing
+	if shouldFetchLogs(result) {
+		result.PodLogs = fetchCrashLogs(ctx, k8sClient.Clientset, cfg.Namespace, podName)
+		if cfg.Verbose {
+			if result.PodLogs != nil {
+				fmt.Fprintf(os.Stderr, "Collected pod logs: %d bytes (%d bytes matching error patterns)\n",
+					len(result.PodLogs["recent_logs"]), len(result.PodLogs["error_logs"]))
+			} else {
+				fmt.Fprintf(os.Stderr, "No pod logs available for crash analysis\n")
+			}
+		}
 	}
 
 	// Format output
@@ -197,6 +215,77 @@ func buildConfig(cmd *cobra.Command) *config.Config {
 	}
 
 	return cfg
+}
+
+// shouldFetchLogs returns true if any primary or contributing hypothesis is crash-loop or health-check-failure.
+func shouldFetchLogs(result *diagnosis.DiagnosisResult) bool {
+	for _, h := range result.Hypotheses {
+		if h.Classification != scoring.ClassificationPrimary && h.Classification != scoring.ClassificationContributing {
+			continue
+		}
+		if h.HypothesisID == "crash-loop" || h.HypothesisID == "health-check-failure" {
+			return true
+		}
+	}
+	return false
+}
+
+// fetchCrashLogs retrieves the last 100 lines of container logs for crash diagnosis.
+// It tries the previous container first (for CrashLoopBackOff), falling back to the current container.
+// This is best-effort — failures are silently ignored.
+func fetchCrashLogs(ctx context.Context, clientset kubernetes.Interface, namespace, podName string) map[string]string {
+	var tailLines int64 = 100
+
+	// Try previous container first, fall back to current
+	logs, err := readPodLogs(ctx, clientset, namespace, podName, &corev1.PodLogOptions{
+		Previous:  true,
+		TailLines: &tailLines,
+	})
+	if err != nil {
+		logs, err = readPodLogs(ctx, clientset, namespace, podName, &corev1.PodLogOptions{
+			TailLines: &tailLines,
+		})
+		if err != nil {
+			return nil
+		}
+	}
+
+	if logs == "" {
+		return nil
+	}
+
+	result := map[string]string{"recent_logs": logs}
+
+	// Filter for error-related lines
+	var errorLines []string
+	scanner := bufio.NewScanner(strings.NewReader(logs))
+	for scanner.Scan() {
+		line := scanner.Text()
+		lower := strings.ToLower(line)
+		if strings.Contains(lower, "error") || strings.Contains(lower, "panic") ||
+			strings.Contains(lower, "fatal") || strings.Contains(lower, "exception") {
+			errorLines = append(errorLines, line)
+		}
+	}
+	if len(errorLines) > 0 {
+		result["error_logs"] = strings.Join(errorLines, "\n")
+	}
+
+	return result
+}
+
+func readPodLogs(ctx context.Context, clientset kubernetes.Interface, namespace, podName string, opts *corev1.PodLogOptions) (string, error) {
+	stream, err := clientset.CoreV1().Pods(namespace).GetLogs(podName, opts).Stream(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer stream.Close()
+
+	data, err := io.ReadAll(stream)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
 }
 
 func buildDefaultRegistry(cfg *config.Config) *hypothesis.Registry {

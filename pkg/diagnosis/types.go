@@ -22,6 +22,7 @@ type DiagnosisResult struct {
 	SignalCount     int
 	CollectorErrors []string
 	Duration        time.Duration
+	PodLogs         map[string]string // optional, keyed by label (e.g. "recent_logs", "error_logs")
 }
 
 // PrimaryHypotheses returns hypotheses classified as primary causes.

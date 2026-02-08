@@ -38,6 +38,7 @@ Guidelines:
 - For failure conditions (CrashLoopBackOff, ImagePullBackOff, scheduling failures, config errors, probe failures), distinguish between transient issues and persistent failures that require intervention.
 - For remediations, prefer the least disruptive change first.
 - If data is incomplete (collector errors), note what additional signals would strengthen the diagnosis.
+- When pod logs are provided, use them to identify the specific crash reason (e.g., unhandled exception, missing dependency, connection error) and tailor remediations accordingly.
 - Do not speculate beyond what the evidence supports. If confidence is low, say so.
 - Format output as plain text suitable for a terminal (no markdown headers or bullet points with special characters).`
 
@@ -78,6 +79,19 @@ func buildPrompt(result *diagnosis.DiagnosisResult) string {
 		sb.WriteString("\nData collection issues:\n")
 		for _, e := range result.CollectorErrors {
 			sb.WriteString(fmt.Sprintf("- %s\n", e))
+		}
+	}
+
+	if len(result.PodLogs) > 0 {
+		if recentLogs, ok := result.PodLogs["recent_logs"]; ok {
+			sb.WriteString("\nPod logs (last 100 lines from previous container):\n")
+			sb.WriteString(recentLogs)
+			sb.WriteString("\n")
+		}
+		if errorLogs, ok := result.PodLogs["error_logs"]; ok {
+			sb.WriteString("\nLines containing errors:\n")
+			sb.WriteString(errorLogs)
+			sb.WriteString("\n")
 		}
 	}
 
